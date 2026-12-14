@@ -88,7 +88,31 @@ function api(action, token, payload) {
   }
 }
 
-function doGet() {
+const MAX_BODY_ = 4 * 1024 * 1024; // had badan permintaan POST (batch 1,000 row ~ <1 MB)
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Pintu API untuk frontend di GitHub Pages (atau mana-mana origin): POST teks JSON
+ * {action, token, payload} ke URL /exec. Semua semakan (token, role, lock) dalam api() yang sama
+ * seperti google.script.run. Tiada cookie digunakan, jadi tiada risiko CSRF; token ada dalam badan.
+ * Frontend hantar Content-Type: text/plain supaya browser tak buat CORS preflight.
+ */
+function doPost(e) {
+  const bad = { ok: false, error: { code: 'BAD_REQUEST', message: 'Permintaan tak sah.' } };
+  const raw = e && e.postData && e.postData.contents;
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_BODY_) return jsonOut_(bad);
+  let body;
+  try { body = JSON.parse(raw); } catch (err) { return jsonOut_(bad); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return jsonOut_(bad);
+  return jsonOut_(api(body.action, body.token, body.payload));
+}
+
+function doGet(e) {
+  // ?ping=1: semakan URL deployment untuk frontend luar (tiada data)
+  if (e && e.parameter && e.parameter.ping === '1') return jsonOut_({ ok: true, data: { app: 'order-kpi-dashboard', version: VERSION_ } });
   const t = HtmlService.createTemplateFromFile('Index');
   t.version = VERSION_;
   return t.evaluate()

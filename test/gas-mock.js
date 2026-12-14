@@ -203,6 +203,14 @@ function createEnv(opts = {}) {
         return b;
       }
     },
+    ContentService: {
+      MimeType: { JSON: 'JSON', TEXT: 'TEXT' },
+      createTextOutput: (text) => {
+        const o = { text, mime: 'TEXT', getContent: () => text, getMimeType: () => o.mime };
+        o.setMimeType = (m) => { o.mime = m; return o; };
+        return o;
+      }
+    },
     HtmlService: {
       XFrameOptionsMode: { DEFAULT: 'DEFAULT' },
       createTemplateFromFile: (name) => {

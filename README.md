@@ -31,12 +31,32 @@ npm run build      # hasilkan dist/Code.gs, dist/Index.html, dist/appsscript.jso
 
 Jangan padam Script Properties (ada `SS_ID` dan `PEPPER`). Kalau admin lupa PIN atau Properties hilang: run `resetAdminPin()` dari editor (owner sahaja).
 
+## Hos frontend di GitHub Pages (pilihan)
+
+Frontend boleh dihos di GitHub Pages; backend dan data kekal Apps Script + Google Sheets. Satu kod frontend, dua mod: dalam Apps Script ia guna `google.script.run`, di Pages ia guna `fetch` POST ke URL `/exec` (fungsi `doPost` dalam `Api.gs`). Semua semakan token, role dan lock tetap di server.
+
+1. Deploy Apps Script seperti di atas (**wajib** deploy semula selepas paste `Code.gs` terbaru supaya `doPost` aktif). Web app: Execute as Me, access **Anyone**.
+2. Salin URL web app (berakhir `/exec`). Semak: buka `<URL>?ping=1` dalam browser, mesti keluar JSON `{"ok":true,...}`.
+3. Letak URL itu dalam GitHub, **salah satu**:
+   - fail `pages.config.json`: `{ "apiUrl": "https://script.google.com/macros/s/.../exec" }` (commit), atau
+   - Settings > Secrets and variables > Actions > Variables > `APPS_SCRIPT_URL` (diutamakan kalau ada).
+4. Settings > Pages > Source: **GitHub Actions**. Push ke `main` akan jalankan ujian, bina `pages/` dan deploy (`.github/workflows/pages.yml`).
+5. Build tempatan: `APPS_SCRIPT_URL=... node tools/build.js` hasilkan `pages/`.
+
+Nota:
+- URL `/exec` bukan rahsia (ia kelihatan dalam network request). Perlindungan ialah login PIN, token, role dan had cubaan di server. Pepper PIN ada dalam Script Properties, tak pernah dalam repo.
+- Pages percuma memerlukan repo public (repo private perlukan plan berbayar; semak syarat GitHub semasa). Kod dalam repo tak mengandungi rahsia, tapi logik sistem jadi terbuka.
+- Pages tak boleh set header HTTP. CSP dalam bentuk `<meta>` (hanya benarkan sambung ke `script.google.com` / `script.googleusercontent.com` dan skrip dari `cdn.sheetjs.com`) tetapi `frame-ancestors` tak boleh dipasang dengan cara ini.
+- URL tak sah (bukan `https://script.google.com/.../exec`) ditolak semasa build. Kalau URL kosong, halaman login papar mesej "URL Apps Script belum ditetapkan".
+- **Belum dibuktikan pada deployment sebenar:** panggilan merentas origin ke `/exec` (CORS dan redirect ke `script.googleusercontent.com`). Ujian di sini mensimulasikan jawapan dengan header CORS. Selepas deploy, cuba login dari URL Pages; kalau gagal dengan "Sambungan gagal", buka DevTools > Network dan hantar mesej ralat kepada pembangun.
+
 ## Test
 
 ```bash
 tools/fetch-sheetjs.sh              # sekali, untuk ujian parse Excel
 npm test                            # semua test (Fasa 0-7, parse, keselamatan, build)
-node tools/build.js && node test/e2e/run.js   # E2E Chromium
+node tools/build.js && node test/e2e/run.js   # E2E Chromium (mod Apps Script)
+node test/e2e/pages.js                        # E2E Chromium (mod GitHub Pages)
 ```
 
 ## Andaian dan beza daripada dokumen (sila sahkan)

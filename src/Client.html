@@ -86,19 +86,45 @@
     try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* storan disekat */ }
   }
 
+  /**
+   * Dua mod pengangkutan, API sama:
+   *  - dalam Apps Script (HtmlService): google.script.run
+   *  - di GitHub Pages: fetch POST ke window.OKD_API_URL (config.js), badan teks JSON
+   */
+  var inAppsScript = typeof google !== 'undefined' && google && google.script && google.script.run;
+
+  function send(action, payload) {
+    if (inAppsScript) {
+      return new Promise(function (resolve, reject) {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(function () { reject({ code: 'NETWORK', message: 'Sambungan gagal. Semak internet dan cuba lagi.' }); })
+          .api(action, state.token, payload || {});
+      });
+    }
+    var url = window.OKD_API_URL;
+    if (!url) return Promise.reject({ code: 'CONFIG', message: 'URL Apps Script belum ditetapkan (pages.config.json). Hubungi admin sistem.' });
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 120000) : null;
+    return fetch(url, {
+      method: 'POST', redirect: 'follow', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, token: state.token, payload: payload || {} }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      try { return JSON.parse(t); }
+      catch (e) { throw { code: 'NETWORK', message: 'Respons bukan daripada sistem. Semak URL Apps Script dan pastikan deployment web app "Anyone".' }; }
+    }, function () {
+      throw { code: 'NETWORK', message: 'Sambungan gagal. Semak internet dan cuba lagi.' };
+    }).then(function (res) { if (timer) clearTimeout(timer); return res; }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+
   function rpc(action, payload) {
-    return new Promise(function (resolve, reject) {
-      google.script.run
-        .withSuccessHandler(function (res) {
-          if (res && res.ok) { resolve(res.data); return; }
-          var err = (res && res.error) || { code: 'SERVER', message: 'Tiada respons daripada server.' };
-          onApiError(err);
-          reject(err);
-        })
-        .withFailureHandler(function () {
-          reject({ code: 'NETWORK', message: 'Sambungan gagal. Semak internet dan cuba lagi.' });
-        })
-        .api(action, state.token, payload || {});
+    return send(action, payload).then(function (res) {
+      if (res && res.ok) return res.data;
+      var err = (res && res.error) || { code: 'SERVER', message: 'Tiada respons daripada server.' };
+      onApiError(err);
+      throw err;
     });
   }
 

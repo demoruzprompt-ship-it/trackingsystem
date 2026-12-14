@@ -23,7 +23,7 @@ test('fungsi awam (boleh dipanggil melalui google.script.run) hanya yang dibenar
     });
   });
   assert.deepEqual(pub.map((x) => x.split(':')[1]).sort(),
-    ['api', 'doGet', 'purgeOldAddresses', 'resetAdminPin', 'setupSystem']);
+    ['api', 'doGet', 'doPost', 'purgeOldAddresses', 'resetAdminPin', 'setupSystem']);
 });
 
 test('tiada fungsi top-level ditakrif melalui var/let/const = function/arrow tanpa "_"', () => {
