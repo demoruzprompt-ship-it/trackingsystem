@@ -19,20 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      # Ujian dahulu (ia juga bina semula ke dist/ dan pages/ tanpa URL), kemudian bina akhir dengan URL sebenar.
-      - run: npm test
-      - run: node tools/build.js
-        env:
-          # Pilihan: Settings > Secrets and variables > Actions > Variables > APPS_SCRIPT_URL.
-          # Kalau tak diisi, guna "apiUrl" dalam pages.config.json.
-          APPS_SCRIPT_URL: ${{ vars.APPS_SCRIPT_URL }}
+      - run: |
+          mkdir site
+          printf '<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ditamatkan</title></head><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#444"><p>Perkhidmatan ini telah ditamatkan.</p></body></html>' > site/index.html
+          touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: pages
+          path: site
 
   deploy:
     needs: build
