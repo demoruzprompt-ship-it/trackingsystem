@@ -70,7 +70,7 @@
         cards.appendChild(h('div', { class: 'card' },
           h('h2', null, 'Device pending'),
           h('div', { class: 'row' },
-            h('span', { class: 'stat' }, h('span', { class: 'num' }, String(d.device_pending)), ' belum diberi'),
+            h('span', null, h('span', { class: 'num-inline' }, String(d.device_pending)), ' belum diberi'),
             d.device_overdue ? badge(d.device_overdue + ' lebih ' + 7 + ' hari', 'bad') : badge('Tiada tertunggak', 'ok'),
             h('button', { class: 'link', type: 'button', onclick: function () { go('device'); } }, 'Buka Device'))));
         cards.removeAttribute('aria-busy');
@@ -79,8 +79,9 @@
     drawTabs(); load();
     return h('div', { class: 'stack' },
       h('h1', null, 'Hai, ' + state.me.name),
-      h('div', { class: 'row' }, bar, field('Tarikh', dateEl)),
-      cards,
+      h('section', { class: 'hero stack', 'aria-label': 'Ringkasan order' },
+        h('div', { class: 'row' }, h('h2', { class: 'grow', style: 'margin:0' }, 'Ringkasan order'), bar, field('Tarikh', dateEl)),
+        cards),
       h('div', { class: 'card' }, h('h2', null, 'Rutin harian'),
         h('ol', { style: 'padding-left:1.25rem;margin:0' },
           [['Upload report FF dan AA', 'upload'], ['Assign order yang Unassigned', 'order'], ['Semak Device pending', 'device'], ['Buka Daily Report', 'report']].map(function (s) {

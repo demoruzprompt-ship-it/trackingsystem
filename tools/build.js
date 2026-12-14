@@ -58,6 +58,7 @@ const CSP = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com",
   "style-src 'unsafe-inline'",
+  "font-src data:",
   "img-src 'self' data:",
   "connect-src https://script.google.com https://script.googleusercontent.com",
   "base-uri 'none'",

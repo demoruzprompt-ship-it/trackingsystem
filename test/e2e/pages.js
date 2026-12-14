@@ -17,10 +17,13 @@ const XLSX = require('../vendor/xlsx.full.min.js');
 
 const API = 'https://script.google.com/macros/s/AKfycbTESTPAGES/exec';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'okd-pages-'));
+// fail konfigurasi kosong supaya build tak jatuh balik ke pages.config.json sebenar (URL deployment sebenar tak boleh disentuh ujian)
+const emptyCfg = path.join(tmp, 'empty.json');
+fs.writeFileSync(emptyCfg, '{ "apiUrl": "" }');
 const buildTo = (name, url) => {
   const out = path.join(tmp, name);
   execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'tools', 'build.js')], {
-    env: Object.assign({}, process.env, { BUILD_OUT: out, APPS_SCRIPT_URL: url }), stdio: 'pipe'
+    env: Object.assign({}, process.env, { BUILD_OUT: out, APPS_SCRIPT_URL: url, PAGES_CONFIG: emptyCfg }), stdio: 'pipe'
   });
   return out;
 };
@@ -56,6 +59,9 @@ function serve(dir) {
   const apiCalls = [];
   let mode = 'ok';
   await page.route('https://cdn.sheetjs.com/**', (r) => r.fulfill({ path: path.join(__dirname, '..', 'vendor', 'xlsx.full.min.js'), contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
+  // pengawal: sebarang permintaan ke script.google.com selain URL ujian digagalkan, bukan dihantar ke Internet
+  const guard = (route) => { failures++; console.log('  FAIL permintaan tak dijangka ke ' + route.request().url()); return route.abort(); };
+  await ctx.route(/^https:\/\/script\.google(usercontent)?\.com\//, guard);
   await page.route(API, (route) => {
     const req = route.request();
     apiCalls.push({ method: req.method(), ct: req.headers()['content-type'], cred: req.headers()['cookie'] || '' });
@@ -110,7 +116,7 @@ function serve(dir) {
   await p2.fill('input[type=text]', 'admin'); await p2.fill('input[type=password]', '731946');
   await p2.click('button[type=submit]');
   await p2.waitForSelector('.alert.err:not(.hidden)');
-  check('tiada URL dikonfigur: mesej jelas', (await p2.textContent('.alert.err')).includes('belum ditetapkan'));
+  const t2 = await p2.textContent('.alert.err'); check('tiada URL dikonfigur: mesej jelas', t2.includes('belum ditetapkan'), t2);
 
   const csp = errors.filter((e) => /Content Security Policy|Refused to/i.test(e));
   check('tiada pelanggaran CSP', csp.length === 0, csp.join(' | '));

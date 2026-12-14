@@ -50,6 +50,10 @@ Nota:
 - URL tak sah (bukan `https://script.google.com/.../exec`) ditolak semasa build. Kalau URL kosong, halaman login papar mesej "URL Apps Script belum ditetapkan".
 - **Belum dibuktikan pada deployment sebenar:** panggilan merentas origin ke `/exec` (CORS dan redirect ke `script.googleusercontent.com`). Ujian di sini mensimulasikan jawapan dengan header CORS. Selepas deploy, cuba login dari URL Pages; kalau gagal dengan "Sambungan gagal", buka DevTools > Network dan hantar mesej ralat kepada pembangun.
 
+## Rupa (tema)
+
+Skrin login gelap dengan kesan cahaya dan kad kaca; selebihnya shell cerah biru lembut dengan nav pil, kad bulat dan panel biru tua pada Dashboard. Font Manrope (variable, subset latin, lesen SIL OFL) disemat dalam `src/Font.html` sebagai data URI supaya tiada permintaan font luar. Gaya di `src/Style.html`; latar login dijana dalam `Client.html` (`authBackdrop`). Reka bentuk ini inspirasi susun atur sahaja, bukan menyalin jenama sesiapa.
+
 ## Test
 
 ```bash
