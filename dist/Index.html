@@ -1621,6 +1621,10 @@ var MasterParse = (function () {
   }
 
   function chartsFor(d) {
+    if (!Array.isArray(d.series) || !Array.isArray(d.by_coordinator)) {
+      return h('div', { class: 'alert warn', role: 'status' },
+        'Chart belum boleh dipaparkan kerana Apps Script masih versi lama. Deploy semula (Deploy > Manage deployments > edit > New version) dengan Code.gs terbaru.');
+    }
     var status = [{ label: 'Complete', color: COL.complete }, { label: 'WIP', color: COL.wip }, { label: 'Return', color: COL.returned }];
     var catParts = [{ label: 'FF', value: d.ff, color: COL.ff }, { label: 'AA', value: d.aa, color: COL.aa }];
     var trendTitle = d.period === 'month' ? 'Order setiap hari (bulan ini)' : d.period === 'week' ? 'Order setiap hari (minggu ini)' : 'Order 7 hari terakhir';
@@ -1669,7 +1673,8 @@ var MasterParse = (function () {
             d.device_overdue ? badge(d.device_overdue + ' lebih ' + 7 + ' hari', 'bad') : badge('Tiada tertunggak', 'ok'),
             h('button', { class: 'link', type: 'button', onclick: function () { go('device'); } }, 'Buka Device'))));
         cards.removeAttribute('aria-busy');
-        clear(chartsEl); chartsEl.appendChild(chartsFor(d));
+        clear(chartsEl);
+        try { chartsEl.appendChild(chartsFor(d)); } catch (err) { chartsEl.appendChild(h('div', { class: 'alert err' }, 'Chart gagal dipaparkan: ' + msgOf(err))); }
       }).catch(function (e) { fail(cards, e); clear(chartsEl); });
     }
     drawTabs(); load();

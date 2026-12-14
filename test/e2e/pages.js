@@ -67,7 +67,13 @@ function serve(dir) {
     apiCalls.push({ method: req.method(), ct: req.headers()['content-type'], cred: req.headers()['cookie'] || '' });
     if (mode === 'html') return route.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>Sign in</html>' });
     const out = env.call('doPost', { postData: { contents: req.postData() } });
-    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: out.text });
+    let body = out.text;
+    if (mode === 'old') { // meniru Apps Script lama: dashboard.summary tanpa data chart
+      const j = JSON.parse(body);
+      if (j.data && j.data.series) { delete j.data.series; delete j.data.by_coordinator; }
+      body = JSON.stringify(j);
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: body });
   });
 
   console.log('Mod Pages');
@@ -103,6 +109,16 @@ function serve(dir) {
   await page.click('.sidenav [data-route="order"]');
   await page.waitForSelector('table');
   check('skrin Order muat data', (await page.textContent('main')).includes('30 order'));
+
+  console.log('Backend lama (tiada data chart)');
+  mode = 'old';
+  await page.click('.sidenav [data-route="dashboard"]');
+  await page.waitForSelector('.stat');
+  await page.waitForSelector('.alert.warn');
+  check('backend lama: kad angka tetap keluar, chart beri mesej deploy semula',
+    (await page.locator('.cards .stat').count()) >= 6 && (await page.textContent('.alert.warn')).includes('Deploy semula'));
+  check('backend lama: tiada mesej ralat merah', (await page.locator('.alert.err').count()) === 0);
+  mode = 'ok';
 
   console.log('URL salah / tiada config');
   mode = 'html';
