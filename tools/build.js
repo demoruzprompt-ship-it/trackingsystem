@@ -49,7 +49,7 @@ let apiUrl = String(process.env.APPS_SCRIPT_URL || '').trim();
 let apiUrlFrom = 'APPS_SCRIPT_URL';
 if (!apiUrl) {
   apiUrlFrom = 'pages.config.json';
-  apiUrl = String(JSON.parse(fs.readFileSync(path.join(root, 'pages.config.json'), 'utf8')).apiUrl || '').trim();
+  apiUrl = String(JSON.parse(fs.readFileSync(process.env.PAGES_CONFIG || path.join(root, 'pages.config.json'), 'utf8')).apiUrl || '').trim();
 }
 if (apiUrl && !API_URL_RE.test(apiUrl)) {
   throw new Error(`URL Apps Script dari ${apiUrlFrom} tak sah. Bentuk: https://script.google.com/macros/s/<ID>/exec`);

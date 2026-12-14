@@ -89,6 +89,18 @@ test('build pages: URL tak sah ditolak (bukan https, bukan script.google.com, su
     'https://script.google.com.evil.com/macros/s/ABC/exec'].forEach((u) => {
     assert.throws(() => build({ APPS_SCRIPT_URL: u }).run(), /tak sah/, u);
   });
-  const out = build({ APPS_SCRIPT_URL: '' }).run();
-  assert.match(out, /KOSONG/);
+  // fail konfigurasi kosong (bukan pages.config.json sebenar yang mungkin sudah ada URL)
+  const empty = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'okd-cfg-')), 'c.json');
+  fs.writeFileSync(empty, '{ "apiUrl": "" }');
+  assert.match(build({ APPS_SCRIPT_URL: '', PAGES_CONFIG: empty }).run(), /KOSONG/);
+  // tanpa pemboleh ubah, URL dibaca dari fail konfigurasi
+  const filled = path.join(path.dirname(empty), 'f.json');
+  fs.writeFileSync(filled, '{ "apiUrl": "https://script.google.com/macros/s/AKfy_FILE/exec" }');
+  const b = build({ APPS_SCRIPT_URL: '', PAGES_CONFIG: filled });
+  assert.match(b.run(), /pages\.config\.json/);
+  assert.match(fs.readFileSync(path.join(b.out, 'pages', 'config.js'), 'utf8'), /AKfy_FILE/);
+  // pemboleh ubah persekitaran diutamakan
+  const c = build({ APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfy_ENV/exec', PAGES_CONFIG: filled });
+  c.run();
+  assert.match(fs.readFileSync(path.join(c.out, 'pages', 'config.js'), 'utf8'), /AKfy_ENV/);
 });
