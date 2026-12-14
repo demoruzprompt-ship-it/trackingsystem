@@ -103,6 +103,8 @@ function writeXlsx(file, rows, { serial = true } = {}) {
   await page.waitForSelector('.bottomnav');
   check('masuk dashboard', (await page.textContent('h1')).includes('Hai, Admin'));
   await shot('02-dashboard-phone');
+  await page.waitForSelector('.charts .donut');
+  await page.screenshot({ path: path.join(OUT, '02b-dashboard-phone-full.png'), fullPage: true });
 
   console.log('S-03 Upload');
   await page.click('.bottomnav >> text=Menu');
@@ -176,9 +178,9 @@ function writeXlsx(file, rows, { serial = true } = {}) {
 
   console.log('Desktop');
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.click('.sidenav >> text=Upload');
+  await page.click('.sidenav [data-route="upload"]');
   await shot('09-desktop-upload');
-  await page.click('.sidenav >> text=Setting');
+  await page.click('.sidenav [data-route="setting"][data-sub="akaun"]');
   await page.click('[role=tab]:has-text("Pengguna")');
   await page.waitForSelector('table');
   await shot('10-desktop-users');
@@ -186,7 +188,7 @@ function writeXlsx(file, rows, { serial = true } = {}) {
 
   console.log('Fasa 3: CALL BY + Order (admin, desktop)');
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.click('.sidenav >> text=Setting');
+  await page.click('.sidenav [data-route="setting"][data-sub="akaun"]');
   await page.click('[role=tab]:has-text("CALL BY")');
   await page.waitForSelector('text=Tambah baris');
   await page.click('button:has-text("Tambah baris")');
@@ -197,7 +199,7 @@ function writeXlsx(file, rows, { serial = true } = {}) {
   check('CALL BY Umai -> Umai: 40 order di-assign', env.table('ORD_2026_12').filter((r) => r.coordinator_id === 'U002').length === 40);
   await shot('12-callby');
 
-  await page.click('.sidenav >> text=Order');
+  await page.click('.sidenav [data-route="order"]');
   await page.waitForSelector('table');
   check('Order: halaman 1 / 2, 80 order', (await page.textContent('main')).includes('80 order · halaman 1 / 2'));
   check('Order: 50 baris di halaman 1', (await page.locator('tbody tr').count()) === 50);
@@ -235,17 +237,48 @@ function writeXlsx(file, rows, { serial = true } = {}) {
   check('Tambah order manual', env.table('ORD_2026_12').some((r) => r.wot === 'E2E-0001' && r.source === 'manual'));
 
   console.log('Fasa 4: Dashboard + Report');
-  await page.click('.sidenav >> text=Dashboard');
+  await page.click('.sidenav [data-route="dashboard"]');
   await page.waitForSelector('.stat');
   await page.locator('input[type=date]').fill('2026-12-09');
   await page.waitForFunction(() => document.querySelector('.stat .num') && document.querySelector('.stat .num').textContent === '80');
   const dnums = await page.$$eval('.cards .stat .num', (e) => e.map((x) => x.textContent));
   check('Dashboard 09/12: Total 80, FF 80, AA 0, Complete 64, Return 8, WIP 8', dnums.join(',') === '80,80,0,64,8,8', dnums.join(','));
+  await page.waitForSelector('.charts .donut');
+  const donutTxt = await page.textContent('.charts .donut');
+  check('Carta: donut status papar jumlah 80', /80order$/.test(donutTxt.trim()), donutTxt);
+  check('Carta: trend ada 7 lajur dan bar ikut coordinator wujud',
+    (await page.locator('.trend .col').count()) === 7 && (await page.locator('.hbars .hrow').count()) >= 1);
+  const legendTxt = (await page.locator('.donutwrap .legend').textContent()).replace(/\s+/g, ' ');
+  check('Carta: legend Complete 64, WIP 8, Return 8', /Complete64/.test(legendTxt.replace(/ /g, '')) && /WIP8/.test(legendTxt.replace(/ /g, '')) && /Return8/.test(legendTxt.replace(/ /g, '')), legendTxt);
   await shot('15-dashboard-desktop');
+  await page.screenshot({ path: path.join(OUT, '15c-dashboard-charts.png'), fullPage: true });
   await page.click('.tabs >> text=Bulanan');
   await page.waitForFunction(() => document.querySelector('.stat .num').textContent === '81');
   check('Dashboard bulanan termasuk order manual (81)', true);
-  await page.click('.sidenav >> text=Report');
+  await page.waitForFunction(() => document.querySelectorAll('.trend .col').length === 31);
+  check('Carta bulanan ada 31 lajur', true);
+
+  console.log('Menu kiri: kumpulan boleh minimize/maximize');
+  const grp = page.locator('.navhead[aria-controls="nav-order"]');
+  check('Kumpulan Order terbuka secara lalai', (await grp.getAttribute('aria-expanded')) === 'true' && await page.locator('#nav-order').isVisible());
+  await grp.click();
+  check('Klik kumpulan Order: dilipat (sub-menu tersembunyi)', (await grp.getAttribute('aria-expanded')) === 'false' && !(await page.locator('#nav-order').isVisible()));
+  await page.click('.sidenav [data-route="kpi"]');
+  await page.waitForSelector('h1');
+  check('Selepas pindah skrin, kumpulan yang dilipat kekal dilipat', !(await page.locator('#nav-order').isVisible()));
+  await page.click('.navhead[aria-controls="nav-order"]');
+  check('Klik semula: dibuka semula', await page.locator('#nav-order').isVisible());
+  await page.click('.sidenav [data-route="setting"][data-sub="callby"]');
+  await page.waitForSelector('.tabs [aria-selected="true"]:has-text("CALL BY")');
+  check('Sub-menu Setting > CALL BY terus buka tab CALL BY', true);
+  await shot('15b-sidebar');
+  await page.click('.navtoggle');
+  check('Butang hamburger sembunyikan menu kiri', !(await page.locator('.sidebar').isVisible()));
+  await page.click('.navtoggle');
+  check('Butang hamburger tunjuk menu kiri semula', await page.locator('.sidebar').isVisible());
+  await page.click('.sidenav [data-route="dashboard"]');
+  await page.waitForSelector('.charts .donut');
+  await page.click('.sidenav [data-route="report"]');
   await page.waitForSelector('table');
   await page.locator('input[type=date]').fill('2026-12-09');
   await page.waitForFunction(() => /Umai/i.test(document.querySelector('tbody').textContent));
@@ -255,7 +288,7 @@ function writeXlsx(file, rows, { serial = true } = {}) {
   await shot('16-report-desktop');
 
   console.log('Fasa 5: Device');
-  await page.click('.sidenav >> text=Device');
+  await page.click('.sidenav [data-route="device"]');
   await page.waitForSelector('table');
   check('Device auto-cipta untuk order Device Delivery', env.table('Devices').length >= 1);
   await page.locator('tbody select').first().selectOption('Router');
@@ -272,7 +305,7 @@ function writeXlsx(file, rows, { serial = true } = {}) {
   const wbm = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wbm, XLSX.utils.aoa_to_sheet(mAoa), 'Master');
   fs.writeFileSync(masterFile, Buffer.from(XLSX.write(wbm, { type: 'array', bookType: 'xlsx' })));
-  await page.click('.sidenav >> text=Upload');
+  await page.click('.sidenav [data-route="upload"]');
   await page.selectOption('main select', 'master');
   await page.waitForSelector('text=Upload Master List');
   await page.setInputFiles('input[type=file]', masterFile);

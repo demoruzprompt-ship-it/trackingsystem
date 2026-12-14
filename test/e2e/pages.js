@@ -91,7 +91,7 @@ function serve(dir) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'FF');
   fs.writeFileSync(f, Buffer.from(XLSX.write(wb, { type: 'array', bookType: 'xlsx' })));
-  await page.click('.sidenav >> text=Upload');
+  await page.click('.sidenav [data-route="upload"]');
   await page.setInputFiles('input[type=file]', f);
   await page.waitForSelector('text=Semak (preview)');
   await page.click('text=Semak (preview)');
@@ -100,13 +100,13 @@ function serve(dir) {
   await page.waitForSelector('text=Siap disimpan');
   check('upload melalui fetch (SheetJS jalan di bawah CSP)', env.table('ORD_2026_12').length === 30);
   check('PII tak sampai ke sheet', !JSON.stringify(env.table('ORD_2026_12')).includes('0123456789'));
-  await page.click('.sidenav >> text=Order');
+  await page.click('.sidenav [data-route="order"]');
   await page.waitForSelector('table');
   check('skrin Order muat data', (await page.textContent('main')).includes('30 order'));
 
   console.log('URL salah / tiada config');
   mode = 'html';
-  await page.click('.sidenav >> text=Dashboard');
+  await page.click('.sidenav [data-route="dashboard"]');
   await page.waitForSelector('.alert.err');
   check('respons bukan JSON: mesej jelas', (await page.textContent('.alert.err')).includes('bukan daripada sistem'));
   mode = 'ok';

@@ -125,3 +125,22 @@ test('user tak aktif yang masih ada order kekal dalam report supaya jumlah tepat
   assert.match(row.name, /tak aktif/);
   assert.equal(r.consistent, true);
 });
+
+test('dashboard bagi data carta: trend harian dan ikut coordinator, jumlahnya sepadan', () => {
+  const { env, admin } = setup();
+  const day = dash(env, admin.token, { period: 'day', date: '12/12/2026' }).data;
+  assert.equal(day.series.length, 7);
+  assert.equal(day.series[6].date, '2026-12-12');
+  assert.equal(day.series[6].total, 150);
+  assert.equal(day.series[0].date, '2026-12-06');
+  assert.equal(day.by_coordinator.reduce((a, x) => a + x.total, 0), 150);
+  const month = dash(env, admin.token, { period: 'month', date: '01/12/2026' }).data;
+  assert.equal(month.series.length, 31);
+  assert.equal(month.series.reduce((a, x) => a + x.total, 0), month.total);
+  assert.equal(month.series.reduce((a, x) => a + x.complete + x.returned + x.wip, 0), month.total);
+  assert.equal(month.by_coordinator.reduce((a, x) => a + x.total, 0), month.total);
+  const week = dash(env, admin.token, { period: 'week', date: '12/12/2026' }).data;
+  assert.equal(week.series.length, 7);
+  assert.equal(week.series[0].date, '2026-12-07'); // Isnin
+  assert.ok(month.by_coordinator.every((x) => typeof x.name === 'string' && x.name));
+});

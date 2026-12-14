@@ -249,18 +249,59 @@
   /* ================= Shell + nav ================= */
 
   var PHONE_NAV = [['dashboard', 'Dashboard'], ['order', 'Order'], ['report', 'Report'], ['device', 'Device'], ['menu', 'Menu']];
-  var SIDE_NAV = [['dashboard', 'Dashboard'], ['order', 'Order'], ['report', 'Report'], ['device', 'Device'],
-    ['upload', 'Upload'], ['kpi', 'KPI'], ['setting', 'Setting']];
   var MENU_ROUTES = ['upload', 'master', 'kpi', 'setting'];
 
-  function go(route) { state.route = route; renderApp(); window.scrollTo(0, 0); }
+  /* Menu kiri: kumpulan boleh dilipat (minimize/maximize). Item: [route, label, sub, adminSahaja] */
+  var NAV = [
+    { id: 'dashboard', label: 'Dashboard', route: 'dashboard' },
+    { id: 'order', label: 'Order', items: [['order', 'Senarai order'], ['report', 'Daily Report'], ['device', 'Device']] },
+    { id: 'upload', label: 'Upload', items: [['upload', 'Upload report'], ['master', 'Master List', null, true]] },
+    { id: 'kpi', label: 'KPI', route: 'kpi' },
+    { id: 'setting', label: 'Setting', items: [['setting', 'Akaun', 'akaun'], ['setting', 'Pengguna', 'users', true],
+      ['setting', 'CALL BY', 'callby', true], ['setting', 'Target KPI', 'kpi', true], ['setting', 'Status', 'status', true]] }
+  ];
 
-  function navButtons(list, isPhone) {
+  function go(route, sub) { state.route = route; state.sub = sub || null; renderApp(); window.scrollTo(0, 0); }
+
+  function navButtons(list) {
     return list.map(function (it) {
-      var cur = state.route === 'master' ? 'upload' : state.route;
-      var active = cur === it[0] || (isPhone && it[0] === 'menu' && MENU_ROUTES.indexOf(state.route) >= 0);
+      var active = state.route === it[0] || (it[0] === 'menu' && MENU_ROUTES.indexOf(state.route) >= 0);
       return h('button', { type: 'button', 'aria-current': active ? 'page' : null, onclick: function () { go(it[0]); } }, it[1]);
     });
+  }
+
+  function itemActive(it) {
+    if (state.route !== it[0]) return false;
+    return it[2] ? (state.sub || 'akaun') === it[2] : true;
+  }
+
+  function sideNav() {
+    var admin = state.me.role === 'admin';
+    var open = state.navOpen || (state.navOpen = {});
+    return h('nav', { class: 'sidenav', 'aria-label': 'Menu utama' }, NAV.map(function (g) {
+      if (g.route) {
+        return h('button', { type: 'button', class: 'navhead single', 'data-route': g.route,
+          'aria-current': state.route === g.route ? 'page' : null, onclick: function () { go(g.route); } }, g.label);
+      }
+      var items = g.items.filter(function (it) { return admin || !it[3]; });
+      var inGroup = items.some(itemActive);
+      var isOpen = open[g.id] !== false; // lalai: semua terbuka
+      var head = h('button', { type: 'button', class: 'navhead' + (inGroup ? ' has-active' : ''), 'aria-expanded': isOpen ? 'true' : 'false',
+        'aria-controls': 'nav-' + g.id }, g.label, h('span', { class: 'chev', 'aria-hidden': 'true' }));
+      var sub = h('div', { class: 'navsub', id: 'nav-' + g.id, role: 'group', 'aria-label': g.label },
+        items.map(function (it) {
+          return h('button', { type: 'button', 'data-route': it[0], 'data-sub': it[2] || null, 'aria-current': itemActive(it) ? 'page' : null,
+            onclick: function () { go(it[0], it[2]); } }, it[1]);
+        }));
+      if (!isOpen) sub.setAttribute('hidden', '');
+      head.addEventListener('click', function () {
+        var nowOpen = sub.hasAttribute('hidden');
+        if (nowOpen) sub.removeAttribute('hidden'); else sub.setAttribute('hidden', '');
+        head.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+        open[g.id] = nowOpen;
+      });
+      return h('div', { class: 'navgroup' }, head, sub);
+    }));
   }
 
   function renderApp() {
@@ -269,15 +310,21 @@
     var content;
     try { var fn = App.routes[state.route] || ROUTES[state.route] || App.routes.dashboard; content = fn(); }
     catch (e) { content = h('div', { class: 'alert err' }, 'Skrin gagal dimuat: ' + msgOf(e)); }
+    var hidden = !!state.navHidden;
+    var toggle = h('button', { type: 'button', class: 'navtoggle', 'aria-label': hidden ? 'Tunjuk menu' : 'Sembunyi menu',
+      'aria-pressed': hidden ? 'true' : 'false', onclick: function () { state.navHidden = !state.navHidden; renderApp(); } },
+      h('span', { 'aria-hidden': 'true' }));
     rootEl.appendChild(h('header', { class: 'topbar' },
+      toggle,
       h('span', { class: 'brand' }, logoMark(), 'Order & KPI'),
-      h('nav', { class: 'sidenav', 'aria-label': 'Menu utama' }, navButtons(SIDE_NAV, false)),
       h('span', { class: 'spacer' }),
       h('span', { class: 'who' }, h('span', null, me.name, h('small', null, me.role === 'admin' ? 'Admin' : 'Coordinator')),
         h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(me.name))),
       h('button', { type: 'button', class: 'logout', onclick: logout }, 'Keluar')));
-    rootEl.appendChild(h('div', { class: 'layout' }, h('main', null, content)));
-    rootEl.appendChild(h('nav', { class: 'bottomnav', 'aria-label': 'Menu telefon' }, navButtons(PHONE_NAV, true)));
+    rootEl.appendChild(h('div', { class: 'layout' + (hidden ? ' nav-off' : '') },
+      h('aside', { class: 'sidebar' }, sideNav()),
+      h('main', null, content)));
+    rootEl.appendChild(h('nav', { class: 'bottomnav', 'aria-label': 'Menu telefon' }, navButtons(PHONE_NAV)));
   }
 
   function logout() {
@@ -522,6 +569,7 @@
     var tabs = [['akaun', 'Akaun']];
     if (isAdmin) tabs.push(['users', 'Pengguna'], ['callby', 'CALL BY'], ['kpi', 'Target KPI'], ['status', 'Status']);
     var cur = 'akaun';
+    for (var ti = 0; ti < tabs.length; ti++) if (tabs[ti][0] === state.sub) cur = state.sub;
     var body = h('div', { class: 'stack' });
     var bar = h('div', { class: 'tabs', role: 'tablist' });
 
@@ -529,7 +577,7 @@
       clear(bar);
       tabs.forEach(function (t) {
         bar.appendChild(h('button', { type: 'button', role: 'tab', 'aria-selected': cur === t[0] ? 'true' : 'false',
-          onclick: function () { cur = t[0]; drawTabs(); drawBody(); } }, t[1]));
+          onclick: function () { state.sub = t[0]; renderApp(); } }, t[1]));
       });
     }
     function drawBody() {

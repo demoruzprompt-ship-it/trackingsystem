@@ -97,7 +97,9 @@ p { margin: 0 0 .75rem; }
 }
 .topbar .logout { min-height: 36px; padding: 0 .9rem; font-size: .875rem; }
 .layout { display: block; }
-main { padding: 0 12px calc(var(--nav-h) + 2.25rem); max-width: 1320px; margin: 0 auto; }
+main { padding: 0 12px calc(var(--nav-h) + 2.25rem); max-width: 1320px; margin: 0 auto; min-width: 0; }
+.sidebar { display: none; }
+.navtoggle { display: none; }
 
 /* nav telefon: bar terapung */
 .bottomnav {
@@ -105,26 +107,58 @@ main { padding: 0 12px calc(var(--nav-h) + 2.25rem); max-width: 1320px; margin: 
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
   background: var(--card); border-radius: 26px; box-shadow: 0 12px 36px rgba(12, 40, 100, .18);
 }
-.bottomnav button, .sidenav button {
+.bottomnav button {
   border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; box-shadow: none;
+  border-radius: 20px; min-height: 44px; padding: 0;
 }
-.bottomnav button { border-radius: 20px; min-height: 44px; padding: 0; }
 .bottomnav button[aria-current="page"] { background: var(--navy); color: #fff; }
-.sidenav { display: none; }
+
+/* menu kiri (desktop): senarai, kumpulan boleh dilipat, sub-menu dalam panel bulat */
+.sidenav { display: flex; flex-direction: column; gap: 4px; }
+.sidenav button {
+  display: flex; align-items: center; width: 100%; text-align: left; min-height: 42px; padding: 0 .9rem; border: 0; border-radius: 14px;
+  background: transparent; color: var(--text); font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; box-shadow: none;
+}
+.sidenav button:hover { background: var(--soft); }
+.sidenav .navhead .chev {
+  margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .18s ease;
+}
+.sidenav .navhead[aria-expanded="false"] .chev { transform: rotate(-45deg); }
+.sidenav .navhead.has-active { color: var(--navy-2); }
+.sidenav .navhead[aria-current="page"], .sidenav .navsub button[aria-current="page"] {
+  background: var(--navy); color: #fff; box-shadow: 0 6px 16px rgba(10, 31, 92, .28);
+}
+.navsub { margin: 2px 0 6px; padding: 6px; background: var(--field); border: 1px solid var(--line); border-radius: 18px; }
+.navsub[hidden] { display: none; }
+.navsub button { min-height: 38px; font-weight: 600; font-size: .875rem; color: #26345C; }
+.navsub button:hover { background: #fff; }
 
 @media (min-width: 900px) {
   .topbar { padding-right: 12px; }
   .who { display: inline-flex; }
-  .sidenav {
-    display: flex; gap: 2px; padding: 5px; background: var(--soft); border-radius: 999px; margin: 0 auto;
+  .navtoggle {
+    display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--soft); box-shadow: none; cursor: pointer; flex: 0 0 auto;
   }
-  .sidenav button { padding: 0 1rem; min-height: 40px; border-radius: 999px; font-size: .9rem; }
-  .sidenav button:hover { background: rgba(10, 31, 92, .07); color: var(--text); }
-  .sidenav button[aria-current="page"] { background: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(10, 31, 92, .3); }
+  .navtoggle:hover { background: #DCE7F8; }
+  .navtoggle span, .navtoggle span::before, .navtoggle span::after {
+    display: block; width: 16px; height: 2px; border-radius: 2px; background: var(--navy); content: ''; position: relative;
+  }
+  .navtoggle span::before { position: absolute; top: -5px; left: 0; }
+  .navtoggle span::after { position: absolute; top: 5px; left: 0; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1320px; margin: 0 auto; padding: 0 12px; }
+  .layout.nav-off { grid-template-columns: minmax(0, 1fr); }
+  .layout.nav-off .sidebar { display: none; }
+  .sidebar {
+    display: block; position: sticky; top: 86px; padding: 10px; background: var(--card); border-radius: 24px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 100px); overflow-y: auto;
+  }
+  main { padding: 0 0 2.5rem; margin: 0; max-width: none; }
   .bottomnav { display: none; }
-  main { padding-bottom: 2.5rem; padding-left: 14px; padding-right: 14px; }
   h1 { font-size: 2rem; }
 }
+@media (min-width: 1344px) { .layout { padding: 0; } }
 
 /* ===== Komponen ===== */
 .card { background: var(--card); border-radius: var(--radius); padding: 1.15rem 1.25rem; box-shadow: var(--shadow); }
@@ -304,10 +338,49 @@ td select { min-width: 8rem; min-height: 38px; }
   .auth-card { padding: 24px; border-radius: 28px; }
 }
 
+/* ===== Carta dashboard ===== */
+.charts { display: grid; gap: .75rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .charts .span2 { grid-column: span 2; } }
+.chart h3 { margin-bottom: .6rem; }
+.chart h3:has(+ p) { margin-bottom: .15rem; }
+.chart > p { margin-bottom: .6rem; }
+.legend { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; font-size: .875rem; font-weight: 600; }
+.legend li { display: flex; align-items: center; gap: .5rem; }
+.legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.legend .sw { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
+.legend-inline .legend { flex-direction: row; flex-wrap: wrap; gap: .25rem 1.1rem; margin-top: .9rem; }
+.legend-inline .legend li { gap: .4rem; }
+.legend-inline .legend b { display: none; }
+.donutwrap { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.donut { width: 168px; height: 168px; flex: 0 0 auto; }
+.donutwrap .legend { flex: 1 1 130px; margin: 0; }
+.seg { display: flex; height: 22px; border-radius: 999px; overflow: hidden; background: var(--soft); }
+.seg span { display: block; height: 100%; }
+.trend { display: flex; gap: .5rem; height: 240px; padding-top: 6px; }
+.yaxis { position: relative; flex: 0 0 30px; margin-bottom: 22px; font-size: .6875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.yaxis span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+.plot { position: relative; flex: 1 1 auto; display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.plot.dense { gap: 3px; }
+.plot .grid { position: absolute; left: 0; right: 0; top: 0; bottom: 22px; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, var(--line) 0, var(--line) 1px, transparent 1px, transparent 25%); border-bottom: 1px solid var(--field-line); }
+.plot .col { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.plot .stackbar { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; max-width: 46px; width: 100%; margin: 0 auto; }
+.plot .stackbar span { display: block; width: 100%; }
+.plot .stackbar span:first-child { border-radius: 6px 6px 0 0; }
+.plot .xl { height: 22px; line-height: 22px; text-align: center; font-size: .6875rem; color: var(--muted); white-space: nowrap; overflow: visible; }
+.plot .col:hover .stackbar { filter: brightness(1.08); }
+.hbars { display: flex; flex-direction: column; gap: .7rem; }
+.hrow { display: grid; grid-template-columns: minmax(70px, 120px) 1fr 38px; align-items: center; gap: .6rem; font-size: .875rem; }
+.hrow .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow .track { display: block; height: 18px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.hrow .fill { display: flex; height: 100%; border-radius: 999px; overflow: hidden; min-width: 6px; }
+.hrow .fill span { display: block; height: 100%; }
+.hrow .val { text-align: right; font-variant-numeric: tabular-nums; }
+
 @media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } .streak { animation: none; opacity: .7; } }
 @media print {
   body { background: #fff; }
-  .topbar, .sidenav, .bottomnav, .noprint, .toast { display: none !important; }
+  .topbar, .sidebar, .sidenav, .bottomnav, .noprint, .toast { display: none !important; }
   .layout { display: block; }
   .card, .tablewrap { box-shadow: none; }
 }
@@ -867,18 +940,59 @@ var MasterParse = (function () {
   /* ================= Shell + nav ================= */
 
   var PHONE_NAV = [['dashboard', 'Dashboard'], ['order', 'Order'], ['report', 'Report'], ['device', 'Device'], ['menu', 'Menu']];
-  var SIDE_NAV = [['dashboard', 'Dashboard'], ['order', 'Order'], ['report', 'Report'], ['device', 'Device'],
-    ['upload', 'Upload'], ['kpi', 'KPI'], ['setting', 'Setting']];
   var MENU_ROUTES = ['upload', 'master', 'kpi', 'setting'];
 
-  function go(route) { state.route = route; renderApp(); window.scrollTo(0, 0); }
+  /* Menu kiri: kumpulan boleh dilipat (minimize/maximize). Item: [route, label, sub, adminSahaja] */
+  var NAV = [
+    { id: 'dashboard', label: 'Dashboard', route: 'dashboard' },
+    { id: 'order', label: 'Order', items: [['order', 'Senarai order'], ['report', 'Daily Report'], ['device', 'Device']] },
+    { id: 'upload', label: 'Upload', items: [['upload', 'Upload report'], ['master', 'Master List', null, true]] },
+    { id: 'kpi', label: 'KPI', route: 'kpi' },
+    { id: 'setting', label: 'Setting', items: [['setting', 'Akaun', 'akaun'], ['setting', 'Pengguna', 'users', true],
+      ['setting', 'CALL BY', 'callby', true], ['setting', 'Target KPI', 'kpi', true], ['setting', 'Status', 'status', true]] }
+  ];
 
-  function navButtons(list, isPhone) {
+  function go(route, sub) { state.route = route; state.sub = sub || null; renderApp(); window.scrollTo(0, 0); }
+
+  function navButtons(list) {
     return list.map(function (it) {
-      var cur = state.route === 'master' ? 'upload' : state.route;
-      var active = cur === it[0] || (isPhone && it[0] === 'menu' && MENU_ROUTES.indexOf(state.route) >= 0);
+      var active = state.route === it[0] || (it[0] === 'menu' && MENU_ROUTES.indexOf(state.route) >= 0);
       return h('button', { type: 'button', 'aria-current': active ? 'page' : null, onclick: function () { go(it[0]); } }, it[1]);
     });
+  }
+
+  function itemActive(it) {
+    if (state.route !== it[0]) return false;
+    return it[2] ? (state.sub || 'akaun') === it[2] : true;
+  }
+
+  function sideNav() {
+    var admin = state.me.role === 'admin';
+    var open = state.navOpen || (state.navOpen = {});
+    return h('nav', { class: 'sidenav', 'aria-label': 'Menu utama' }, NAV.map(function (g) {
+      if (g.route) {
+        return h('button', { type: 'button', class: 'navhead single', 'data-route': g.route,
+          'aria-current': state.route === g.route ? 'page' : null, onclick: function () { go(g.route); } }, g.label);
+      }
+      var items = g.items.filter(function (it) { return admin || !it[3]; });
+      var inGroup = items.some(itemActive);
+      var isOpen = open[g.id] !== false; // lalai: semua terbuka
+      var head = h('button', { type: 'button', class: 'navhead' + (inGroup ? ' has-active' : ''), 'aria-expanded': isOpen ? 'true' : 'false',
+        'aria-controls': 'nav-' + g.id }, g.label, h('span', { class: 'chev', 'aria-hidden': 'true' }));
+      var sub = h('div', { class: 'navsub', id: 'nav-' + g.id, role: 'group', 'aria-label': g.label },
+        items.map(function (it) {
+          return h('button', { type: 'button', 'data-route': it[0], 'data-sub': it[2] || null, 'aria-current': itemActive(it) ? 'page' : null,
+            onclick: function () { go(it[0], it[2]); } }, it[1]);
+        }));
+      if (!isOpen) sub.setAttribute('hidden', '');
+      head.addEventListener('click', function () {
+        var nowOpen = sub.hasAttribute('hidden');
+        if (nowOpen) sub.removeAttribute('hidden'); else sub.setAttribute('hidden', '');
+        head.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+        open[g.id] = nowOpen;
+      });
+      return h('div', { class: 'navgroup' }, head, sub);
+    }));
   }
 
   function renderApp() {
@@ -887,15 +1001,21 @@ var MasterParse = (function () {
     var content;
     try { var fn = App.routes[state.route] || ROUTES[state.route] || App.routes.dashboard; content = fn(); }
     catch (e) { content = h('div', { class: 'alert err' }, 'Skrin gagal dimuat: ' + msgOf(e)); }
+    var hidden = !!state.navHidden;
+    var toggle = h('button', { type: 'button', class: 'navtoggle', 'aria-label': hidden ? 'Tunjuk menu' : 'Sembunyi menu',
+      'aria-pressed': hidden ? 'true' : 'false', onclick: function () { state.navHidden = !state.navHidden; renderApp(); } },
+      h('span', { 'aria-hidden': 'true' }));
     rootEl.appendChild(h('header', { class: 'topbar' },
+      toggle,
       h('span', { class: 'brand' }, logoMark(), 'Order & KPI'),
-      h('nav', { class: 'sidenav', 'aria-label': 'Menu utama' }, navButtons(SIDE_NAV, false)),
       h('span', { class: 'spacer' }),
       h('span', { class: 'who' }, h('span', null, me.name, h('small', null, me.role === 'admin' ? 'Admin' : 'Coordinator')),
         h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(me.name))),
       h('button', { type: 'button', class: 'logout', onclick: logout }, 'Keluar')));
-    rootEl.appendChild(h('div', { class: 'layout' }, h('main', null, content)));
-    rootEl.appendChild(h('nav', { class: 'bottomnav', 'aria-label': 'Menu telefon' }, navButtons(PHONE_NAV, true)));
+    rootEl.appendChild(h('div', { class: 'layout' + (hidden ? ' nav-off' : '') },
+      h('aside', { class: 'sidebar' }, sideNav()),
+      h('main', null, content)));
+    rootEl.appendChild(h('nav', { class: 'bottomnav', 'aria-label': 'Menu telefon' }, navButtons(PHONE_NAV)));
   }
 
   function logout() {
@@ -1140,6 +1260,7 @@ var MasterParse = (function () {
     var tabs = [['akaun', 'Akaun']];
     if (isAdmin) tabs.push(['users', 'Pengguna'], ['callby', 'CALL BY'], ['kpi', 'Target KPI'], ['status', 'Status']);
     var cur = 'akaun';
+    for (var ti = 0; ti < tabs.length; ti++) if (tabs[ti][0] === state.sub) cur = state.sub;
     var body = h('div', { class: 'stack' });
     var bar = h('div', { class: 'tabs', role: 'tablist' });
 
@@ -1147,7 +1268,7 @@ var MasterParse = (function () {
       clear(bar);
       tabs.forEach(function (t) {
         bar.appendChild(h('button', { type: 'button', role: 'tab', 'aria-selected': cur === t[0] ? 'true' : 'false',
-          onclick: function () { cur = t[0]; drawTabs(); drawBody(); } }, t[1]));
+          onclick: function () { state.sub = t[0]; renderApp(); } }, t[1]));
       });
     }
     function drawBody() {
@@ -1404,11 +1525,121 @@ var MasterParse = (function () {
   }
   function dateInput(val) { return h('input', { type: 'date', value: val }); }
 
+  /* ---------- carta (CSS + SVG ringkas, tiada library; semua nilai text node) ---------- */
+
+  var COL = { complete: '#1F9D61', wip: '#F2A33A', returned: '#E5484D', ff: '#0B57F0', aa: '#0EA5A4' };
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, kids) {
+    var e = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, String(attrs[k])); });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function pct(n, total) { return total ? Math.round(n * 1000 / total) / 10 : 0; }
+  function legend(items) {
+    return h('ul', { class: 'legend' }, items.map(function (it) {
+      return h('li', null, h('span', { class: 'sw', style: 'background:' + it.color, 'aria-hidden': 'true' }), it.label,
+        h('b', null, String(it.value)), it.pct !== undefined ? h('span', { class: 'muted' }, ' ' + it.pct + '%') : null);
+    }));
+  }
+  function chartCard(title, sub, body, cls) {
+    return h('div', { class: 'card chart ' + (cls || '') }, h('h3', null, title), sub ? h('p', { class: 'muted small' }, sub) : null, body);
+  }
+  function segBar(parts, total) {
+    return h('div', { class: 'seg', role: 'img', 'aria-label': parts.map(function (p) { return p.label + ' ' + p.value; }).join(', ') },
+      parts.map(function (p) {
+        return p.value ? h('span', { style: 'width:' + (p.value * 100 / total) + '%;background:' + p.color, title: p.label + ': ' + p.value }) : null;
+      }));
+  }
+
+  function donut(d) {
+    var parts = [{ label: 'Complete', value: d.complete, color: COL.complete }, { label: 'WIP', value: d.wip, color: COL.wip },
+      { label: 'Return', value: d['returned'], color: COL.returned }];
+    var total = d.total, R = 62, C = 2 * Math.PI * R, off = 0;
+    var circles = [sv('circle', { cx: 90, cy: 90, r: R, fill: 'none', stroke: '#E8EEF9', 'stroke-width': 26 })];
+    if (total) parts.forEach(function (p) {
+      if (!p.value) return;
+      var len = C * p.value / total;
+      circles.push(sv('circle', { cx: 90, cy: 90, r: R, fill: 'none', stroke: p.color, 'stroke-width': 26,
+        'stroke-dasharray': len + ' ' + (C - len), 'stroke-dashoffset': -off, transform: 'rotate(-90 90 90)' },
+        [sv('title', {})]));
+      circles[circles.length - 1].firstChild.textContent = p.label + ': ' + p.value;
+      off += len;
+    });
+    var t1 = sv('text', { x: 90, y: 92, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#0E1A3A' }); t1.textContent = String(total);
+    var t2 = sv('text', { x: 90, y: 112, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: '#566685' }); t2.textContent = 'order';
+    circles.push(t1, t2);
+    var svg = sv('svg', { viewBox: '0 0 180 180', class: 'donut', role: 'img',
+      'aria-label': 'Status order: ' + parts.map(function (p) { return p.label + ' ' + p.value; }).join(', ') }, circles);
+    return h('div', { class: 'donutwrap' }, svg, legend(parts.map(function (p) {
+      return { label: p.label, value: p.value, color: p.color, pct: pct(p.value, total) };
+    })));
+  }
+
+  function niceMax(n) {
+    // kelipatan 4 supaya empat selang paksi-Y kekal nombor bulat
+    if (n <= 20) return Math.max(4, Math.ceil(n / 4) * 4);
+    var step = 2 * Math.pow(10, Math.floor(Math.log(n) / Math.LN10));
+    return Math.ceil(n / step) * step;
+  }
+  var WD = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+
+  function trend(series, period) {
+    var max = niceMax(series.reduce(function (m, x) { return Math.max(m, x.total); }, 0));
+    var dense = series.length > 12;
+    var cols = series.map(function (x, i) {
+      var wd = WD[new Date(x.date + 'T00:00:00Z').getUTCDay()];
+      var label = dense ? (i % 3 === 0 || i === series.length - 1 ? x.date.slice(8) : '') : wd + ' ' + x.date.slice(8);
+      var tip = dmy(x.date) + ': ' + x.total + ' order (Complete ' + x.complete + ', WIP ' + x.wip + ', Return ' + x['returned'] + ')';
+      return h('div', { class: 'col', title: tip },
+        h('div', { class: 'stackbar' },
+          [['returned', x['returned']], ['wip', x.wip], ['complete', x.complete]].map(function (s) {
+            return s[1] ? h('span', { style: 'height:' + (s[1] * 100 / max) + '%;background:' + COL[s[0]] }) : null;
+          })),
+        h('div', { class: 'xl' }, label));
+    });
+    var ticks = [1, .75, .5, .25, 0].map(function (f) { return h('span', { style: 'bottom:' + (f * 100) + '%' }, String(Math.round(max * f))); });
+    return h('div', { class: 'trend', role: 'img',
+      'aria-label': 'Trend order: ' + series.map(function (x) { return dmy(x.date) + ' ' + x.total; }).join(', ') },
+      h('div', { class: 'yaxis', 'aria-hidden': 'true' }, ticks),
+      h('div', { class: 'plot' + (dense ? ' dense' : '') }, h('div', { class: 'grid', 'aria-hidden': 'true' }), cols));
+  }
+
+  function byCoord(rows) {
+    if (!rows.length) return h('p', { class: 'muted' }, 'Tiada order dalam tempoh ini.');
+    var max = rows.reduce(function (m, x) { return Math.max(m, x.total); }, 0) || 1;
+    return h('div', { class: 'hbars' }, rows.map(function (x) {
+      var tip = x.name + ': ' + x.total + ' (Complete ' + x.complete + ', WIP ' + x.wip + ', Return ' + x['returned'] + ')';
+      return h('div', { class: 'hrow', title: tip },
+        h('span', { class: 'nm' }, x.name),
+        h('span', { class: 'track' }, h('span', { class: 'fill', style: 'width:' + (x.total * 100 / max) + '%' },
+          [['complete', x.complete], ['wip', x.wip], ['returned', x['returned']]].map(function (s) {
+            return s[1] ? h('span', { style: 'width:' + (s[1] * 100 / x.total) + '%;background:' + COL[s[0]] }) : null;
+          }))),
+        h('b', { class: 'val' }, String(x.total)));
+    }));
+  }
+
+  function chartsFor(d) {
+    var status = [{ label: 'Complete', color: COL.complete }, { label: 'WIP', color: COL.wip }, { label: 'Return', color: COL.returned }];
+    var catParts = [{ label: 'FF', value: d.ff, color: COL.ff }, { label: 'AA', value: d.aa, color: COL.aa }];
+    var trendTitle = d.period === 'month' ? 'Order setiap hari (bulan ini)' : d.period === 'week' ? 'Order setiap hari (minggu ini)' : 'Order 7 hari terakhir';
+    return h('div', { class: 'charts' },
+      chartCard(trendTitle, null, h('div', null, trend(d.series, d.period),
+        h('div', { class: 'legend-inline' }, legend(status.map(function (s) { return { label: s.label, value: '', color: s.color }; })))), 'span2'),
+      chartCard('Status order', dmy(d.from) + (d.from === d.to ? '' : ' - ' + dmy(d.to)), donut(d)),
+      chartCard('Kategori FF dan AA', null, d.total
+        ? h('div', { class: 'stack' }, segBar(catParts, d.total), legend(catParts.map(function (p) { return { label: p.label, value: p.value, color: p.color, pct: pct(p.value, d.total) }; })))
+        : h('p', { class: 'muted' }, 'Tiada order dalam tempoh ini.')),
+      chartCard('Ikut coordinator', 'Jumlah order dan campuran status', byCoord(d.by_coordinator), 'span2'));
+  }
+
   /* ================= S-02 Dashboard ================= */
 
   App.routes.dashboard = function () {
     var period = 'day', date = isoToday();
     var cards = h('div', { class: 'stack' });
+    var chartsEl = h('div', { 'aria-live': 'polite' });
     var bar = h('div', { class: 'tabs', role: 'tablist' });
     var dateEl = dateInput(date);
     dateEl.addEventListener('change', function () { if (dateEl.value) { date = dateEl.value; load(); } });
@@ -1438,7 +1669,8 @@ var MasterParse = (function () {
             d.device_overdue ? badge(d.device_overdue + ' lebih ' + 7 + ' hari', 'bad') : badge('Tiada tertunggak', 'ok'),
             h('button', { class: 'link', type: 'button', onclick: function () { go('device'); } }, 'Buka Device'))));
         cards.removeAttribute('aria-busy');
-      }).catch(function (e) { fail(cards, e); });
+        clear(chartsEl); chartsEl.appendChild(chartsFor(d));
+      }).catch(function (e) { fail(cards, e); clear(chartsEl); });
     }
     drawTabs(); load();
     return h('div', { class: 'stack' },
@@ -1446,6 +1678,7 @@ var MasterParse = (function () {
       h('section', { class: 'hero stack', 'aria-label': 'Ringkasan order' },
         h('div', { class: 'row' }, h('h2', { class: 'grow', style: 'margin:0' }, 'Ringkasan order'), bar, field('Tarikh', dateEl)),
         cards),
+      chartsEl,
       h('div', { class: 'card' }, h('h2', null, 'Rutin harian'),
         h('ol', { style: 'padding-left:1.25rem;margin:0' },
           [['Upload report FF dan AA', 'upload'], ['Assign order yang Unassigned', 'order'], ['Semak Device pending', 'device'], ['Buka Daily Report', 'report']].map(function (s) {

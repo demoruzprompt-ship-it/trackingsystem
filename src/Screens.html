@@ -40,11 +40,121 @@
   }
   function dateInput(val) { return h('input', { type: 'date', value: val }); }
 
+  /* ---------- carta (CSS + SVG ringkas, tiada library; semua nilai text node) ---------- */
+
+  var COL = { complete: '#1F9D61', wip: '#F2A33A', returned: '#E5484D', ff: '#0B57F0', aa: '#0EA5A4' };
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, kids) {
+    var e = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, String(attrs[k])); });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function pct(n, total) { return total ? Math.round(n * 1000 / total) / 10 : 0; }
+  function legend(items) {
+    return h('ul', { class: 'legend' }, items.map(function (it) {
+      return h('li', null, h('span', { class: 'sw', style: 'background:' + it.color, 'aria-hidden': 'true' }), it.label,
+        h('b', null, String(it.value)), it.pct !== undefined ? h('span', { class: 'muted' }, ' ' + it.pct + '%') : null);
+    }));
+  }
+  function chartCard(title, sub, body, cls) {
+    return h('div', { class: 'card chart ' + (cls || '') }, h('h3', null, title), sub ? h('p', { class: 'muted small' }, sub) : null, body);
+  }
+  function segBar(parts, total) {
+    return h('div', { class: 'seg', role: 'img', 'aria-label': parts.map(function (p) { return p.label + ' ' + p.value; }).join(', ') },
+      parts.map(function (p) {
+        return p.value ? h('span', { style: 'width:' + (p.value * 100 / total) + '%;background:' + p.color, title: p.label + ': ' + p.value }) : null;
+      }));
+  }
+
+  function donut(d) {
+    var parts = [{ label: 'Complete', value: d.complete, color: COL.complete }, { label: 'WIP', value: d.wip, color: COL.wip },
+      { label: 'Return', value: d['returned'], color: COL.returned }];
+    var total = d.total, R = 62, C = 2 * Math.PI * R, off = 0;
+    var circles = [sv('circle', { cx: 90, cy: 90, r: R, fill: 'none', stroke: '#E8EEF9', 'stroke-width': 26 })];
+    if (total) parts.forEach(function (p) {
+      if (!p.value) return;
+      var len = C * p.value / total;
+      circles.push(sv('circle', { cx: 90, cy: 90, r: R, fill: 'none', stroke: p.color, 'stroke-width': 26,
+        'stroke-dasharray': len + ' ' + (C - len), 'stroke-dashoffset': -off, transform: 'rotate(-90 90 90)' },
+        [sv('title', {})]));
+      circles[circles.length - 1].firstChild.textContent = p.label + ': ' + p.value;
+      off += len;
+    });
+    var t1 = sv('text', { x: 90, y: 92, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#0E1A3A' }); t1.textContent = String(total);
+    var t2 = sv('text', { x: 90, y: 112, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: '#566685' }); t2.textContent = 'order';
+    circles.push(t1, t2);
+    var svg = sv('svg', { viewBox: '0 0 180 180', class: 'donut', role: 'img',
+      'aria-label': 'Status order: ' + parts.map(function (p) { return p.label + ' ' + p.value; }).join(', ') }, circles);
+    return h('div', { class: 'donutwrap' }, svg, legend(parts.map(function (p) {
+      return { label: p.label, value: p.value, color: p.color, pct: pct(p.value, total) };
+    })));
+  }
+
+  function niceMax(n) {
+    // kelipatan 4 supaya empat selang paksi-Y kekal nombor bulat
+    if (n <= 20) return Math.max(4, Math.ceil(n / 4) * 4);
+    var step = 2 * Math.pow(10, Math.floor(Math.log(n) / Math.LN10));
+    return Math.ceil(n / step) * step;
+  }
+  var WD = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+
+  function trend(series, period) {
+    var max = niceMax(series.reduce(function (m, x) { return Math.max(m, x.total); }, 0));
+    var dense = series.length > 12;
+    var cols = series.map(function (x, i) {
+      var wd = WD[new Date(x.date + 'T00:00:00Z').getUTCDay()];
+      var label = dense ? (i % 3 === 0 || i === series.length - 1 ? x.date.slice(8) : '') : wd + ' ' + x.date.slice(8);
+      var tip = dmy(x.date) + ': ' + x.total + ' order (Complete ' + x.complete + ', WIP ' + x.wip + ', Return ' + x['returned'] + ')';
+      return h('div', { class: 'col', title: tip },
+        h('div', { class: 'stackbar' },
+          [['returned', x['returned']], ['wip', x.wip], ['complete', x.complete]].map(function (s) {
+            return s[1] ? h('span', { style: 'height:' + (s[1] * 100 / max) + '%;background:' + COL[s[0]] }) : null;
+          })),
+        h('div', { class: 'xl' }, label));
+    });
+    var ticks = [1, .75, .5, .25, 0].map(function (f) { return h('span', { style: 'bottom:' + (f * 100) + '%' }, String(Math.round(max * f))); });
+    return h('div', { class: 'trend', role: 'img',
+      'aria-label': 'Trend order: ' + series.map(function (x) { return dmy(x.date) + ' ' + x.total; }).join(', ') },
+      h('div', { class: 'yaxis', 'aria-hidden': 'true' }, ticks),
+      h('div', { class: 'plot' + (dense ? ' dense' : '') }, h('div', { class: 'grid', 'aria-hidden': 'true' }), cols));
+  }
+
+  function byCoord(rows) {
+    if (!rows.length) return h('p', { class: 'muted' }, 'Tiada order dalam tempoh ini.');
+    var max = rows.reduce(function (m, x) { return Math.max(m, x.total); }, 0) || 1;
+    return h('div', { class: 'hbars' }, rows.map(function (x) {
+      var tip = x.name + ': ' + x.total + ' (Complete ' + x.complete + ', WIP ' + x.wip + ', Return ' + x['returned'] + ')';
+      return h('div', { class: 'hrow', title: tip },
+        h('span', { class: 'nm' }, x.name),
+        h('span', { class: 'track' }, h('span', { class: 'fill', style: 'width:' + (x.total * 100 / max) + '%' },
+          [['complete', x.complete], ['wip', x.wip], ['returned', x['returned']]].map(function (s) {
+            return s[1] ? h('span', { style: 'width:' + (s[1] * 100 / x.total) + '%;background:' + COL[s[0]] }) : null;
+          }))),
+        h('b', { class: 'val' }, String(x.total)));
+    }));
+  }
+
+  function chartsFor(d) {
+    var status = [{ label: 'Complete', color: COL.complete }, { label: 'WIP', color: COL.wip }, { label: 'Return', color: COL.returned }];
+    var catParts = [{ label: 'FF', value: d.ff, color: COL.ff }, { label: 'AA', value: d.aa, color: COL.aa }];
+    var trendTitle = d.period === 'month' ? 'Order setiap hari (bulan ini)' : d.period === 'week' ? 'Order setiap hari (minggu ini)' : 'Order 7 hari terakhir';
+    return h('div', { class: 'charts' },
+      chartCard(trendTitle, null, h('div', null, trend(d.series, d.period),
+        h('div', { class: 'legend-inline' }, legend(status.map(function (s) { return { label: s.label, value: '', color: s.color }; })))), 'span2'),
+      chartCard('Status order', dmy(d.from) + (d.from === d.to ? '' : ' - ' + dmy(d.to)), donut(d)),
+      chartCard('Kategori FF dan AA', null, d.total
+        ? h('div', { class: 'stack' }, segBar(catParts, d.total), legend(catParts.map(function (p) { return { label: p.label, value: p.value, color: p.color, pct: pct(p.value, d.total) }; })))
+        : h('p', { class: 'muted' }, 'Tiada order dalam tempoh ini.')),
+      chartCard('Ikut coordinator', 'Jumlah order dan campuran status', byCoord(d.by_coordinator), 'span2'));
+  }
+
   /* ================= S-02 Dashboard ================= */
 
   App.routes.dashboard = function () {
     var period = 'day', date = isoToday();
     var cards = h('div', { class: 'stack' });
+    var chartsEl = h('div', { 'aria-live': 'polite' });
     var bar = h('div', { class: 'tabs', role: 'tablist' });
     var dateEl = dateInput(date);
     dateEl.addEventListener('change', function () { if (dateEl.value) { date = dateEl.value; load(); } });
@@ -74,7 +184,8 @@
             d.device_overdue ? badge(d.device_overdue + ' lebih ' + 7 + ' hari', 'bad') : badge('Tiada tertunggak', 'ok'),
             h('button', { class: 'link', type: 'button', onclick: function () { go('device'); } }, 'Buka Device'))));
         cards.removeAttribute('aria-busy');
-      }).catch(function (e) { fail(cards, e); });
+        clear(chartsEl); chartsEl.appendChild(chartsFor(d));
+      }).catch(function (e) { fail(cards, e); clear(chartsEl); });
     }
     drawTabs(); load();
     return h('div', { class: 'stack' },
@@ -82,6 +193,7 @@
       h('section', { class: 'hero stack', 'aria-label': 'Ringkasan order' },
         h('div', { class: 'row' }, h('h2', { class: 'grow', style: 'margin:0' }, 'Ringkasan order'), bar, field('Tarikh', dateEl)),
         cards),
+      chartsEl,
       h('div', { class: 'card' }, h('h2', null, 'Rutin harian'),
         h('ol', { style: 'padding-left:1.25rem;margin:0' },
           [['Upload report FF dan AA', 'upload'], ['Assign order yang Unassigned', 'order'], ['Semak Device pending', 'device'], ['Buka Daily Report', 'report']].map(function (s) {

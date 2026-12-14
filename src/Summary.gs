@@ -94,12 +94,36 @@ function validDate_(v) {
 
 function dashboardSummary_(ctx, p) {
   const date = p.date ? validDate_(p.date) : todayKl_();
-  const r = periodRange_(String(p.period || 'day'), date);
+  const period = String(p.period || 'day');
+  const r = periodRange_(period, date);
   const c = emptyCounts_();
-  summaryRows_(r.from, r.to).forEach(function (row) { addCounts_(c, row); });
+  // Trend: tempoh harian papar 7 hari berakhir pada tarikh dipilih; minggu dan bulan ikut julat masing-masing.
+  const sFrom = period === 'day' ? addDays_(date, -6) : r.from;
+  const byDay = {};
+  const byCo = {};
+  summaryRows_(sFrom, r.to).forEach(function (row) {
+    const d = byDay[row.date] || (byDay[row.date] = emptyCounts_());
+    addCounts_(d, row);
+    if (row.date >= r.from && row.date <= r.to) {
+      addCounts_(c, row);
+      addCounts_(byCo[row.coordinator_id] || (byCo[row.coordinator_id] = emptyCounts_()), row);
+    }
+  });
+  const series = [];
+  for (let d = sFrom, n = 0; d <= r.to && n < 31; d = addDays_(d, 1), n++) {
+    const v = byDay[d] || emptyCounts_();
+    series.push({ date: d, total: v.total, complete: v.complete, returned: v.returned, wip: v.wip });
+  }
+  const names = {};
+  usersRead_().forEach(function (u) { names[u.user_id] = u.name; });
+  const byCoordinator = Object.keys(byCo).map(function (id) {
+    const v = byCo[id];
+    return { name: id === '' ? 'Unassigned' : (names[id] || id), total: v.total, complete: v.complete, returned: v.returned, wip: v.wip };
+  }).sort(function (a, b) { return b.total - a.total; });
   const dev = devicePendingStats_();
-  c.from = r.from; c.to = r.to; c.period = String(p.period || 'day');
+  c.from = r.from; c.to = r.to; c.period = period;
   c.device_pending = dev.pending; c.device_overdue = dev.overdue;
+  c.series = series; c.by_coordinator = byCoordinator;
   return c;
 }
 
